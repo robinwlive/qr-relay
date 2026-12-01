@@ -228,7 +228,7 @@ open "dist/QR Relay.app"
 
 On first launch macOS asks "Allow QR Relay to find devices on your local network" — click Allow (otherwise only manual IP works); during development the app is unsigned, so a firewall prompt may appear as well. If the menu bar icon gets tucked into the arrow by something like Hidden Bar, click the arrow to expand it.
 
-HarmonyOS build, protocol alignment and icon generation are covered in [harmony/README.md](harmony/README.md).
+HarmonyOS build, protocol alignment, icon generation and distribution constraints are covered in [harmony/README.md](harmony/README.md). The repository ships **no HarmonyOS installer**: a hap cannot be copied onto a phone, it has to match a signature and a device allowlist, so you either build it yourself or go through invite testing.
 
 ## Next steps
 

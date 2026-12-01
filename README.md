@@ -228,7 +228,7 @@ open "dist/QR Relay.app"
 
 首次启动 macOS 会问「允许 QR Relay 查找本地网络中的设备」，点允许（否则只能走手动 IP）；开发期未签名，可能再弹一次防火墙放行。菜单栏图标若被 Hidden Bar 之类收纳进箭头里，点箭头展开即可。
 
-鸿蒙端的构建、协议对齐、图标生成见 [harmony/README.md](harmony/README.md)。
+鸿蒙端的构建、协议对齐、图标生成、分发约束见 [harmony/README.md](harmony/README.md)。仓库**不含鸿蒙安装包**：鸿蒙不能把 hap 拷进手机直接装，包要和签名、设备名单配套，所以只能自己构建，或者走邀请测试。
 
 ## 下一步
 
