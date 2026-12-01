@@ -135,6 +135,15 @@ cargo fmt
 cargo check --workspace --exclude qrrelay-desktop
 ```
 
+`.github/workflows/ci.yml` 比这两条更严：Linux 上跑 `cargo fmt --all --check`、`cargo clippy --workspace --exclude qrrelay-desktop --all-targets -- -D warnings` 和 `cargo test --workspace --exclude qrrelay-desktop`，macOS 上单独 `cargo check -p qrrelay-desktop`。想本地一次过 CI，照着整组跑：
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --exclude qrrelay-desktop --all-targets -- -D warnings
+cargo test --workspace --exclude qrrelay-desktop
+cargo check -p qrrelay-desktop
+```
+
 `qrrelay-desktop` 依赖 Tauri 与系统 WebView 构建链，在 CI/无桌面环境里容易卡住，所以本地快速校验先排除它；动了桌面壳的代码，自己再单独 `cargo build -p qrrelay-desktop` 或走打包脚本验一遍：
 
 ```bash
@@ -157,6 +166,7 @@ open "dist/QR Relay.app"
 - **用中文写**，和仓库里已有的说明、注释、日志保持一致。
 - **一个提交只做一件事**。改协议、修 bug、调图标、改文档分开提交，回滚和 review 都靠这个。
 - 第一行说清做了什么，需要时在正文补「为什么」和「怎么验证的」。不要写「update」「fix bug」这种。
+- 改动了行为、命令或配置时，`README.md` 与 `README.en.md` 两版一起改，别只更新一边。
 
 ## Pull Request
 
