@@ -7,7 +7,11 @@ const LABEL: &str = "com.qrrelay.display";
 
 fn plist_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
-    Some(PathBuf::from(home).join("Library/LaunchAgents").join(format!("{LABEL}.plist")))
+    Some(
+        PathBuf::from(home)
+            .join("Library/LaunchAgents")
+            .join(format!("{LABEL}.plist")),
+    )
 }
 
 pub fn enabled() -> bool {
@@ -23,7 +27,9 @@ pub fn set_enabled(on: bool) -> Result<(), String> {
         return Ok(());
     }
     let exe = std::env::current_exe().map_err(|e| format!("找不到可执行文件：{e}"))?;
-    let parent = path.parent().ok_or_else(|| "LaunchAgents 路径异常".to_string())?;
+    let parent = path
+        .parent()
+        .ok_or_else(|| "LaunchAgents 路径异常".to_string())?;
     std::fs::create_dir_all(parent).map_err(|e| format!("创建 {parent:?} 失败：{e}"))?;
     let xml_exe = escape_xml(&exe.to_string_lossy());
     let body = format!(
@@ -46,5 +52,7 @@ pub fn set_enabled(on: bool) -> Result<(), String> {
 }
 
 fn escape_xml(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }

@@ -38,7 +38,9 @@ impl DisplayTls {
             .distinguished_name
             .push(rcgen::DnType::CommonName, "QR Relay Display");
         for ip in ips {
-            params.subject_alt_names.push(rcgen::SanType::IpAddress(*ip));
+            params
+                .subject_alt_names
+                .push(rcgen::SanType::IpAddress(*ip));
         }
         let cert = params.self_signed(&key_pair)?;
         let cert_der = cert.der().to_vec();
@@ -61,7 +63,9 @@ impl DisplayTls {
     }
 }
 
-pub fn server_config(tls: &DisplayTls) -> Result<Arc<rustls::ServerConfig>, Box<dyn Error + Send + Sync>> {
+pub fn server_config(
+    tls: &DisplayTls,
+) -> Result<Arc<rustls::ServerConfig>, Box<dyn Error + Send + Sync>> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let cert = CertificateDer::from(tls.cert_der.clone());
     let key = PrivateKeyDer::Pkcs8(tls.key_der.clone().into());

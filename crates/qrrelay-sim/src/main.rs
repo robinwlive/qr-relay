@@ -93,7 +93,9 @@ async fn main() -> Result<(), String> {
         }
         "send" => {
             let file = flag(&flags, "file").ok_or("缺少 --file")?;
-            let ttl = flag(&flags, "ttl").and_then(|v| v.parse().ok()).unwrap_or(120i64);
+            let ttl = flag(&flags, "ttl")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(120i64);
             let cropped = flags.contains_key("cropped");
             let probe = flags.contains_key("probe");
             let display_id = flag(&flags, "display");
@@ -109,7 +111,9 @@ async fn main() -> Result<(), String> {
         }
         "watch" => {
             let dir = flag(&flags, "dir").ok_or("缺少 --dir")?;
-            let ttl = flag(&flags, "ttl").and_then(|v| v.parse().ok()).unwrap_or(120i64);
+            let ttl = flag(&flags, "ttl")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(120i64);
             let cropped = flags.contains_key("cropped");
             let display_id = flag(&flags, "display");
             watch(Path::new(&dir), display_id.as_deref(), ttl, cropped).await?;
@@ -219,13 +223,11 @@ async fn pair(flags: &HashMap<String, String>) -> Result<(), String> {
     .await
     .map_err(|e| e.to_string())?;
     eprintln!("[pair] 已发送 Pair，等回复");
-    let reply: ServerMsg = tokio::time::timeout(
-        std::time::Duration::from_secs(8),
-        read_json(&mut r),
-    )
-    .await
-    .map_err(|_| "等待配对回复超时".to_string())?
-    .map_err(|e| e.to_string())?;
+    let reply: ServerMsg =
+        tokio::time::timeout(std::time::Duration::from_secs(8), read_json(&mut r))
+            .await
+            .map_err(|_| "等待配对回复超时".to_string())?
+            .map_err(|e| e.to_string())?;
     eprintln!("[pair] 收到回复");
     match reply {
         ServerMsg::PairOk {
@@ -286,10 +288,7 @@ fn parse_pair_uri(uri: &str) -> Result<(String, u16, String, Option<String>, Str
         .ok_or("配对链接缺少 p")?;
     let fp = map.get("f").cloned().ok_or("配对链接缺少 f")?;
     let nonce = map.get("n").cloned();
-    let mode = map
-        .get("m")
-        .cloned()
-        .unwrap_or_else(|| "auto".to_string());
+    let mode = map.get("m").cloned().unwrap_or_else(|| "auto".to_string());
     Ok((host, port, fp, nonce, mode))
 }
 
@@ -393,7 +392,17 @@ async fn flush_once(state: &mut SimState, identity: &DeviceIdentity) -> Result<u
         let Some(display) = state.displays.get_mut(&meta.display_id) else {
             continue;
         };
-        match send_bytes(display, identity, &bytes, &meta.mime, meta.ttl, meta.cropped, false).await {
+        match send_bytes(
+            display,
+            identity,
+            &bytes,
+            &meta.mime,
+            meta.ttl,
+            meta.cropped,
+            false,
+        )
+        .await
+        {
             Ok(()) => {
                 let _ = std::fs::remove_file(&meta_path);
                 let _ = std::fs::remove_file(&bin_path);
@@ -481,13 +490,11 @@ async fn connect_auth(
     .await
     .map_err(|e| e.to_string())?;
     eprintln!("[auth] 已发送 AuthReq");
-    let reply: ServerMsg = tokio::time::timeout(
-        std::time::Duration::from_secs(8),
-        read_json(&mut r),
-    )
-    .await
-    .map_err(|_| "等待配对回复超时".to_string())?
-    .map_err(|e| e.to_string())?;
+    let reply: ServerMsg =
+        tokio::time::timeout(std::time::Duration::from_secs(8), read_json(&mut r))
+            .await
+            .map_err(|_| "等待配对回复超时".to_string())?
+            .map_err(|e| e.to_string())?;
     eprintln!("[auth] 收到 AuthOk 或 Challenge");
     display.last_used = now_secs();
     match reply {

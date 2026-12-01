@@ -179,7 +179,13 @@ pub async fn discover(timeout_ms: u64) -> Vec<Offer> {
 fn sanitize_instance(name: &str) -> String {
     let cleaned: String = name
         .chars()
-        .map(|c| if c.is_alphanumeric() || c == '-' { c } else { '-' })
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' {
+                c
+            } else {
+                '-'
+            }
+        })
         .collect();
     let trimmed = cleaned.trim_matches('-').to_string();
     if trimmed.is_empty() {

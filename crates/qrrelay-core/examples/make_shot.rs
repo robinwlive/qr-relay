@@ -5,8 +5,12 @@
 use image::{GrayImage, Luma};
 
 fn main() {
-    let text = std::env::args().nth(1).unwrap_or_else(|| "https://example.com/login".into());
-    let out = std::env::args().nth(2).unwrap_or_else(|| "/tmp/qrrelay-shot.png".into());
+    let text = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "https://example.com/login".into());
+    let out = std::env::args()
+        .nth(2)
+        .unwrap_or_else(|| "/tmp/qrrelay-shot.png".into());
     let qr = qrrelay_core::qr_png(&text, 320).expect("生成二维码");
     let qr_img = image::load_from_memory(&qr).expect("加载二维码").to_luma8();
     let mut canvas = GrayImage::from_pixel(1170, 2532, Luma([250]));

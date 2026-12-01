@@ -241,7 +241,12 @@ impl DisplayStore {
     }
 
     /// 校验并轮换刷新令牌：旧令牌立即失效。
-    pub fn rotate_refresh(&mut self, device_id: &str, token: &str, ttl_secs: i64) -> Option<(String, i64)> {
+    pub fn rotate_refresh(
+        &mut self,
+        device_id: &str,
+        token: &str,
+        ttl_secs: i64,
+    ) -> Option<(String, i64)> {
         let hash = sha256_hex(token.as_bytes());
         {
             let list = self.refresh.get_mut(device_id)?;

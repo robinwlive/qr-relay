@@ -10,7 +10,9 @@ fn main() {
     let glyph = 15 * m;
     let off = (s - glyph) / 2;
     draw_glyph(&mut img, off, off, m, Rgba([0, 0, 0, 255]));
-    let out = std::env::args().nth(1).unwrap_or_else(|| "crates/qrrelay-desktop/icons/tray.png".into());
+    let out = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "crates/qrrelay-desktop/icons/tray.png".into());
     img.save(&out).expect("save tray icon");
     println!("wrote {out}");
 }

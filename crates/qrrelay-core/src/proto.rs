@@ -38,7 +38,9 @@ pub enum ClientMsg {
         ticket: Option<String>,
     },
     /// 挑战应答签名。
-    Auth { sig: String },
+    Auth {
+        sig: String,
+    },
     /// 一帧图片的元数据，后面紧跟一个二进制帧。
     FrameMeta {
         frame_id: String,
@@ -51,7 +53,9 @@ pub enum ClientMsg {
         probe: Option<bool>,
         sent_at_ms: i64,
     },
-    Ping { ts: i64 },
+    Ping {
+        ts: i64,
+    },
 }
 
 /// 显示端发给手机的消息。
@@ -66,15 +70,22 @@ pub enum ServerMsg {
         refresh_expires_at: i64,
         pairing_mode: String,
     },
-    Challenge { nonce: String },
+    Challenge {
+        nonce: String,
+    },
     AuthOk {
         session_ticket: String,
         ticket_expires_at: i64,
         refresh_token: Option<String>,
         refresh_expires_at: Option<i64>,
     },
-    Err { code: String, msg: String },
-    Pong { ts: i64 },
+    Err {
+        code: String,
+        msg: String,
+    },
+    Pong {
+        ts: i64,
+    },
     FrameAck {
         frame_id: String,
         received_at_ms: i64,

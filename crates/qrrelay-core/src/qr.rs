@@ -27,6 +27,9 @@ pub fn image_info(bytes: &[u8]) -> Result<(u32, u32), Box<dyn Error + Send + Syn
 
 /// 从任意截图里找二维码。找到就裁到二维码外框（含静区）并整数倍放大。
 /// 返回 `Ok(None)` 表示图里没有二维码。
+/// 单个候选定位格的排序键：面积、包围盒、位置索引。
+type Candidate = (usize, (i32, i32, i32, i32), i64);
+
 pub fn decode_and_crop(bytes: &[u8]) -> Result<Option<Crop>, Box<dyn Error + Send + Sync>> {
     let img = image::load_from_memory(bytes)?.to_luma8();
     let mut prepared = rqrr::PreparedImage::prepare(img.clone());
@@ -35,7 +38,7 @@ pub fn decode_and_crop(bytes: &[u8]) -> Result<Option<Crop>, Box<dyn Error + Sen
         return Ok(None);
     }
 
-    let mut best: Option<(usize, (i32, i32, i32, i32), i64)> = None;
+    let mut best: Option<Candidate> = None;
     for (index, grid) in grids.iter().enumerate() {
         let points = grid.bounds;
         let x0 = points.iter().map(|p| p.x).min().unwrap_or(0);
@@ -76,7 +79,7 @@ pub fn decode_and_crop(bytes: &[u8]) -> Result<Option<Crop>, Box<dyn Error + Sen
 
     // 整数倍放大：模块边界保持像素对齐，扫起来更稳。
     let min_side = cw.min(ch).max(1);
-    let factor = ((760 + min_side - 1) / min_side).clamp(1, 4);
+    let factor = 760_u32.div_ceil(min_side).clamp(1, 4);
     let out = if factor > 1 {
         image::imageops::resize(
             &cropped,

@@ -1,10 +1,10 @@
 // QR Relay 桌面壳：托盘常驻 + 主窗口 + 收到二维码时弹出的置顶悬浮窗。
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use qrrelayd::broadcast;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use qrrelayd::broadcast;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 mod autostart;
@@ -42,9 +42,11 @@ fn main() {
             });
 
             // 主窗口：首次配对、设置与手动查看。
-            let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(
-                "http://127.0.0.1:47654".parse()?,
-            ))
+            let main = WebviewWindowBuilder::new(
+                app,
+                "main",
+                WebviewUrl::External("http://127.0.0.1:47654".parse()?),
+            )
             .title("QR Relay · 显示端")
             .inner_size(620.0, 600.0)
             .min_inner_size(560.0, 540.0)
@@ -52,9 +54,11 @@ fn main() {
             .build()?;
 
             // 悬浮窗：无边框、置顶、不进任务栏；收到新画面才显示。
-            let overlay = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::External(
-                "http://127.0.0.1:47654/overlay".parse()?,
-            ))
+            let overlay = WebviewWindowBuilder::new(
+                app,
+                "overlay",
+                WebviewUrl::External("http://127.0.0.1:47654/overlay".parse()?),
+            )
             .title("QR Relay · 悬浮显示")
             .inner_size(460.0, 560.0)
             .decorations(false)
@@ -95,7 +99,12 @@ fn main() {
             // 托盘菜单。
             let show_item = MenuItem::with_id(app, "show", "打开 QR Relay", true, None::<&str>)?;
             let autostart_item = CheckMenuItem::with_id(
-                app, "autostart", "开机自启", true, autostart::enabled(), None::<&str>,
+                app,
+                "autostart",
+                "开机自启",
+                true,
+                autostart::enabled(),
+                None::<&str>,
             )?;
             let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &autostart_item, &quit_item])?;

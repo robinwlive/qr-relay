@@ -14,8 +14,8 @@ pub mod tls;
 pub use discovery::{discover, Offer, DISCOVERY_PORT};
 pub use identity::{auth_message, DeviceIdentity};
 pub use proto::{
-    read_frame, read_json, write_binary, write_json, ClientMsg, ServerMsg, MAX_FRAME, PAIR_MODE_AUTO,
-    PAIR_MODE_CODE, T_BINARY, T_JSON,
+    read_frame, read_json, write_binary, write_json, ClientMsg, ServerMsg, MAX_FRAME,
+    PAIR_MODE_AUTO, PAIR_MODE_CODE, T_BINARY, T_JSON,
 };
 pub use qr::{decode_and_crop, ensure_png, image_info, qr_png, Crop};
 pub use store::{now_ms, now_secs, random_hex, DisplayStore, PairedDevice, PairingTicket};

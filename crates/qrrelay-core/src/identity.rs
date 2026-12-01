@@ -38,7 +38,10 @@ impl DeviceIdentity {
 
     pub fn from_secret(name: &str, secret: &[u8]) -> io::Result<Self> {
         if secret.len() != 32 {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "bad secret length"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "bad secret length",
+            ));
         }
         let mut bytes = [0u8; 32];
         bytes.copy_from_slice(secret);
@@ -139,6 +142,10 @@ mod tests {
         let msg = auth_message("abc", &id.device_id);
         let sig = id.sign_b64(&msg);
         assert!(DeviceIdentity::verify_b64(&id.pubkey_b64(), &msg, &sig));
-        assert!(!DeviceIdentity::verify_b64(&id.pubkey_b64(), b"other", &sig));
+        assert!(!DeviceIdentity::verify_b64(
+            &id.pubkey_b64(),
+            b"other",
+            &sig
+        ));
     }
 }

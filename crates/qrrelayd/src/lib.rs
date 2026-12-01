@@ -5,15 +5,14 @@
 //!
 //! 运行：`cargo run -p qrrelayd -- --name "书桌 Mac"`
 
-use base64::Engine;
 use axum::body::Body;
 use axum::extract::State;
 use axum::http::{header, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use base64::Engine;
 
-pub use tokio::sync::broadcast;
 use qrrelay_core::discovery::{self, Offer};
 use qrrelay_core::{
     auth_message, decode_and_crop, ensure_png, now_ms, now_secs, qr_png, random_hex, read_frame,
@@ -30,6 +29,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use tokio::io::{split, AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
+pub use tokio::sync::broadcast;
 use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
 
@@ -268,7 +268,11 @@ fn expire_frame(ctx: &Ctx) {
     };
     if expired {
         ui.frame = None;
-        ui.status = if ui.conns > 0 { "connected".into() } else { "idle".into() };
+        ui.status = if ui.conns > 0 {
+            "connected".into()
+        } else {
+            "idle".into()
+        };
         let _ = ctx.events.send(Event::FrameCleared);
     }
 }
@@ -433,7 +437,11 @@ async fn hide_frame(State(ctx): State<Ctx>) -> Json<serde_json::Value> {
     {
         let mut ui = ctx.ui.write().unwrap();
         ui.frame = None;
-        ui.status = if ui.conns > 0 { "connected".into() } else { "idle".into() };
+        ui.status = if ui.conns > 0 {
+            "connected".into()
+        } else {
+            "idle".into()
+        };
     }
     let _ = ctx.events.send(Event::FrameCleared);
     Json(serde_json::json!({"ok": true}))
@@ -605,7 +613,9 @@ async fn handle_conn(
                 let ok = if let Some(nonce) = nonce.as_deref() {
                     store.consume_ticket(nonce)
                 } else if store.pairing_mode == PAIR_MODE_CODE {
-                    code.as_deref().map(|c| store.check_code(c)).unwrap_or(false)
+                    code.as_deref()
+                        .map(|c| store.check_code(c))
+                        .unwrap_or(false)
                 } else {
                     true
                 };
@@ -667,9 +677,7 @@ async fn handle_conn(
             refresh_pairing_ui(&ctx);
             let device_name = name.clone();
             mark_connected(&ctx, &device_name);
-            let guard = ConnGuard {
-                ui: ctx.ui.clone(),
-            };
+            let guard = ConnGuard { ui: ctx.ui.clone() };
             frame_loop(r, w, &ctx, &device_name, guard).await
         }
         ClientMsg::AuthReq {
@@ -711,8 +719,15 @@ async fn handle_conn(
                     return Ok(());
                 };
                 let challenge = random_hex(16);
-                write_json(&mut w, &ServerMsg::Challenge { nonce: challenge.clone() }).await?;
-                let reply: ClientMsg = timeout(Duration::from_secs(10), read_json(&mut r)).await??;
+                write_json(
+                    &mut w,
+                    &ServerMsg::Challenge {
+                        nonce: challenge.clone(),
+                    },
+                )
+                .await?;
+                let reply: ClientMsg =
+                    timeout(Duration::from_secs(10), read_json(&mut r)).await??;
                 let ClientMsg::Auth { sig } = reply else {
                     write_json(
                         &mut w,
@@ -724,11 +739,8 @@ async fn handle_conn(
                     .await?;
                     return Ok(());
                 };
-                if !DeviceIdentity::verify_b64(
-                    &pubkey,
-                    &auth_message(&challenge, &device_id),
-                    &sig,
-                ) {
+                if !DeviceIdentity::verify_b64(&pubkey, &auth_message(&challenge, &device_id), &sig)
+                {
                     write_json(
                         &mut w,
                         &ServerMsg::Err {
@@ -764,9 +776,7 @@ async fn handle_conn(
                     .unwrap_or_else(|| device_id.clone())
             };
             mark_connected(&ctx, &device_name);
-            let guard = ConnGuard {
-                ui: ctx.ui.clone(),
-            };
+            let guard = ConnGuard { ui: ctx.ui.clone() };
             frame_loop(r, w, &ctx, &device_name, guard).await
         }
         _ => {
@@ -963,7 +973,7 @@ where
             Ok(Some(crop)) => (crop.png, crop.width, crop.height, crop.text),
             Ok(None) => {
                 eprintln!("[frame] 收到 {} 字节，未找到二维码", data.len());
-                dump_frame(&ctx, &data, "no_qr");
+                dump_frame(ctx, &data, "no_qr");
                 ctx.ui.write().unwrap().last_error = Some("画面里没有找到二维码".into());
                 write_json(
                     w,
@@ -989,7 +999,13 @@ where
         }
     };
     let decode_ms = started.elapsed().as_millis() as u64;
-    eprintln!("[frame] 收到 {} 字节，解码 {}x{}，用时 {}ms", data.len(), width, height, decode_ms);
+    eprintln!(
+        "[frame] 收到 {} 字节，解码 {}x{}，用时 {}ms",
+        data.len(),
+        width,
+        height,
+        decode_ms
+    );
     let received_at_ms = now_ms();
     {
         let mut ui = ctx.ui.write().unwrap();
@@ -1081,7 +1097,11 @@ impl Drop for ConnGuard {
                 .as_ref()
                 .map(|f| f.expires_at == 0 || f.expires_at > now_secs())
                 .unwrap_or(false);
-            ui.status = if fresh { "showing".into() } else { "idle".into() };
+            ui.status = if fresh {
+                "showing".into()
+            } else {
+                "idle".into()
+            };
             ui.device_name = None;
         }
     }
@@ -1090,40 +1110,40 @@ impl Drop for ConnGuard {
 impl Args {
     pub fn parse() -> Self {
         let mut args = Args {
-        port: 47653,
-        http_port: 47654,
-        data_dir: default_data_dir(),
-        name: None,
-        pair_ttl: 600,
-    };
-    let mut it = std::env::args().skip(1);
-    while let Some(flag) = it.next() {
-        match flag.as_str() {
-            "--port" => {
-                if let Some(v) = it.next().and_then(|v| v.parse().ok()) {
-                    args.port = v;
+            port: 47653,
+            http_port: 47654,
+            data_dir: default_data_dir(),
+            name: None,
+            pair_ttl: 600,
+        };
+        let mut it = std::env::args().skip(1);
+        while let Some(flag) = it.next() {
+            match flag.as_str() {
+                "--port" => {
+                    if let Some(v) = it.next().and_then(|v| v.parse().ok()) {
+                        args.port = v;
+                    }
                 }
-            }
-            "--http-port" => {
-                if let Some(v) = it.next().and_then(|v| v.parse().ok()) {
-                    args.http_port = v;
+                "--http-port" => {
+                    if let Some(v) = it.next().and_then(|v| v.parse().ok()) {
+                        args.http_port = v;
+                    }
                 }
-            }
-            "--data-dir" => {
-                if let Some(v) = it.next() {
-                    args.data_dir = PathBuf::from(v);
+                "--data-dir" => {
+                    if let Some(v) = it.next() {
+                        args.data_dir = PathBuf::from(v);
+                    }
                 }
-            }
-            "--name" => args.name = it.next(),
-            "--pair-ttl" => {
-                if let Some(v) = it.next().and_then(|v| v.parse().ok()) {
-                    args.pair_ttl = v;
+                "--name" => args.name = it.next(),
+                "--pair-ttl" => {
+                    if let Some(v) = it.next().and_then(|v| v.parse().ok()) {
+                        args.pair_ttl = v;
+                    }
                 }
+                _ => {}
             }
-            _ => {}
         }
-    }
-    args
+        args
     }
 }
 
