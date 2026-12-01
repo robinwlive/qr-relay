@@ -1,0 +1,9 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "跨屏二维码接力" },
+    { "name": "EntryAbility_desc", "value": "QR Relay" },
+    { "name": "EntryAbility_label", "value": "QR Relay" },
+    { "name": "camera_reason", "value": "扫描显示端配对二维码" },
+    { "name": "image_reason", "value": "读取截图并转发到显示端" }
+  ]
+}

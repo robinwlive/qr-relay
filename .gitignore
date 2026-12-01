@@ -1,0 +1,28 @@
+# 构建产物
+/target/
+/dist/
+/harmony/.hvigor/
+/harmony/entry/build/
+/harmony/build/
+/harmony/oh_modules/
+**/oh_modules/
+**/node_modules/
+
+# DevEco Studio / IDEA 本地工程文件
+/harmony/.idea/
+*.iml
+
+# 本机签名配置（路径和证书都在本机，换台机器就失效）
+/harmony/.sign/
+
+# 开发用 TLS 自签证书：由 gen_dev_cert 现场生成，含私钥，不入库
+#   cargo run -q -p qrrelay-core --example gen_dev_cert -- harmony/entry/src/main/resources/rawfile
+/harmony/entry/src/main/resources/rawfile/dev-cert.pem
+/harmony/entry/src/main/resources/rawfile/dev-key.pem
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc

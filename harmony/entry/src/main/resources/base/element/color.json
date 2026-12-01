@@ -1,0 +1,8 @@
+{
+  "color": [
+    { "name": "start_window_background", "value": "#FAF8F5" },
+    { "name": "ink", "value": "#2B2620" },
+    { "name": "paper", "value": "#FAF8F5" },
+    { "name": "accent", "value": "#E8532E" }
+  ]
+}

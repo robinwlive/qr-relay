@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Relay · 显示端</title>
+<style>
+  :root {
+    --paper: #f7f2ea;
+    --paper-2: #fbf8f3;
+    --ink: #221d18;
+    --ink-soft: #4d453d;
+    --muted: #8f8579;
+    --line: #e6ddd1;
+    --accent: #e8532e;
+    --ok: #4e9f6a;
+    --radius: 22px;
+    --shadow: 0 30px 80px rgba(46, 34, 22, .16), 0 2px 8px rgba(46, 34, 22, .06);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background:
+      radial-gradient(1200px 700px at 18% -10%, #fffdf9 0%, rgba(255,253,249,0) 60%),
+      radial-gradient(900px 600px at 100% 110%, #efe6d8 0%, rgba(239,230,216,0) 55%),
+      var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+    font-family: -apple-system, "SF Pro SC", "PingFang SC", "Helvetica Neue", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+  }
+  #app { position: relative; height: 100%; display: flex; flex-direction: column; }
+
+  header {
+    height: 64px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 30px; user-select: none;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand .mark { width: 24px; height: 24px; color: var(--ink); }
+  .brand b { font-size: 14px; font-weight: 650; letter-spacing: .015em; }
+  .brand em { font-style: normal; font-size: 11px; color: var(--muted); padding-left: 9px; border-left: 1px solid var(--line); letter-spacing: .12em; }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px 7px 11px;
+    background: rgba(255,255,255,.6); border: 1px solid var(--line); border-radius: 999px;
+    font-size: 12.5px; color: var(--ink-soft); backdrop-filter: blur(10px);
+    transition: background .3s ease, border-color .3s ease;
+  }
+  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: #c9c1b6; transition: all .3s ease; }
+  .status.on { border-color: rgba(78,159,106,.28); background: rgba(78,159,106,.07); }
+  .status.on .dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(78,159,106,.13); }
+
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 30px; }
+  .stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .view { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    opacity: 0; transform: translateY(10px) scale(.985); pointer-events: none;
+    transition: opacity .32s cubic-bezier(.2,.7,.2,1), transform .32s cubic-bezier(.2,.7,.2,1); }
+  .view.on { opacity: 1; transform: none; pointer-events: auto; }
+
+  .qr-card {
+    background: #fff; border-radius: 26px; padding: 22px;
+    box-shadow: var(--shadow); position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qr-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid rgba(46,34,22,.05); pointer-events: none; }
+  .qr-card img { display: block; image-rendering: pixelated; border-radius: 8px; }
+  #pairImg { width: min(46vh, 42vw); height: auto; }
+  .pair-done { position: absolute; right: 0; top: 0; display: none; }
+  .pair-done.on { display: inline-flex; }
+  .add-device { margin-top: 18px; }
+  .wide { width: 100%; justify-content: center; }
+  #qr { width: min(62vh, 56vw); height: auto; }
+
+  .caption { font-size: 15px; color: var(--ink-soft); letter-spacing: .01em; }
+  .code-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+  .code {
+    font-size: 34px; font-weight: 700; letter-spacing: .32em; font-variant-numeric: tabular-nums;
+    color: var(--ink); padding-left: .32em; /* 抵消末字间距 */
+  }
+  .code:empty { display: none; }
+  .copy {
+    border: 1px solid var(--line); background: rgba(255,255,255,.7); color: var(--muted);
+    font-size: 11.5px; padding: 5px 9px; border-radius: 8px; cursor: pointer; transition: all .2s ease;
+  }
+  .copy:hover { color: var(--ink); border-color: #d6cbbb; }
+  .tip { margin: 0; font-size: 12.5px; color: var(--muted); letter-spacing: .01em; }
+
+  .idle { gap: 0; }
+  .idle-mark { width: 64px; height: 64px; color: var(--ink); opacity: .9; margin-bottom: 26px; }
+  .idle h1 { margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -.015em; }
+  .idle p { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+  .steps { display: flex; gap: 26px; margin-top: 34px; }
+  .idle-chip { margin-top: 22px; font-size: 12px; color: var(--muted); }
+  .idle-chip b { color: var(--ink-soft); font-weight: 600; }
+  .step { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--ink-soft); }
+  .step i {
+    font-style: normal; width: 20px; height: 20px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff; border: 1px solid var(--line); font-size: 11px; color: var(--muted);
+  }
+
+  footer { flex: none; padding: 0 30px 22px; display: flex; flex-direction: column; gap: 12px; }
+  /* 右下角齿轮是 position:fixed，footer 的右侧内边距要让开它，否则倒计时会被压住 */
+  .foot-row { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; min-height: 20px; padding-right: 56px; }
+  #hint { font-size: 13px; color: var(--muted); transition: color .2s ease; }
+  #hint.err { color: var(--accent); }
+  #count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+  .progress { height: 3px; border-radius: 2px; background: rgba(46,34,22,.07); overflow: hidden; }
+  .progress i {
+    display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0);
+    background: linear-gradient(90deg, var(--accent), #f08a3c);
+    transition: transform .25s linear;
+  }
+
+  #gear {
+    position: fixed; right: 24px; bottom: 20px; width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(255,255,255,.72); color: var(--muted);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20;
+    backdrop-filter: blur(10px); transition: all .2s ease;
+  }
+  #gear:hover { color: var(--ink); border-color: #d6cbbb; transform: rotate(18deg); }
+  #gear svg { width: 17px; height: 17px; }
+
+  #panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 372px; z-index: 30;
+    background: rgba(252,249,244,.94); backdrop-filter: blur(22px);
+    border-left: 1px solid var(--line); box-shadow: -24px 0 60px rgba(46,34,22,.10);
+    transform: translateX(102%); transition: transform .34s cubic-bezier(.2,.7,.2,1);
+    display: flex; flex-direction: column; padding: 26px 24px 22px;
+  }
+  #panel.open { transform: none; }
+  .p-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .p-head h2 { margin: 0; font-size: 16px; font-weight: 650; }
+  .p-close { border: 0; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; }
+  .p-close:hover { color: var(--ink); }
+  .p-sec { margin-bottom: 22px; }
+  .p-label { font-size: 11.5px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+  .seg { display: flex; background: #eee6da; border-radius: 11px; padding: 3px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 8px 10px;
+    font-size: 13px; color: var(--ink-soft); cursor: pointer; transition: all .18s ease;
+  }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(46,34,22,.10); }
+  .p-code-row { display: flex; align-items: center; gap: 10px; }
+  .p-code { font-size: 24px; font-weight: 700; letter-spacing: .22em; font-variant-numeric: tabular-nums; }
+  .ghost {
+    border: 1px solid var(--line); background: rgba(255,255,255,.7); border-radius: 9px;
+    padding: 7px 12px; font-size: 12.5px; color: var(--ink-soft); cursor: pointer; transition: all .18s ease;
+  }
+  .ghost:hover { border-color: #d6cbbb; color: var(--ink); }
+  .devices { display: flex; flex-direction: column; gap: 8px; }
+  .dev {
+    display: flex; align-items: center; gap: 11px; padding: 11px 12px;
+    background: #fff; border: 1px solid #f0e9de; border-radius: 12px;
+  }
+  .dev .av {
+    width: 30px; height: 30px; border-radius: 9px; flex: none;
+    background: #f3ece1; color: #8f7a5f; font-size: 12px; font-weight: 650;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dev .meta { min-width: 0; flex: 1; }
+  .dev .nm { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev .pf { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .dev .rm { border: 0; background: transparent; color: #b3a89b; cursor: pointer; font-size: 11.5px; }
+  .dev .rm:hover { color: var(--accent); }
+  .empty { color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+  .p-foot { margin-top: auto; display: flex; gap: 10px; }
+  .p-foot .ghost { flex: 1; text-align: center; }
+  .p-note { margin-top: 14px; font-size: 11.5px; line-height: 1.75; color: var(--muted); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 14px);
+    background: rgba(34,29,24,.92); color: #f7f2ea; font-size: 12.5px;
+    padding: 9px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: all .26s cubic-bezier(.2,.7,.2,1); z-index: 40;
+  }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .view, .progress i, #panel, #toast { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <svg class="mark" viewBox="0 0 15 15" aria-hidden="true"><g fill="currentColor"><path fill-rule="evenodd" d="M0 0h7v7h-7z M1 1h5v5h-5z"/><rect x="2" y="2" width="3" height="3"/><path fill-rule="evenodd" d="M8 0h7v7h-7z M9 1h5v5h-5z"/><rect x="10" y="2" width="3" height="3"/><path fill-rule="evenodd" d="M0 8h7v7h-7z M1 9h5v5h-5z"/><rect x="2" y="10" width="3" height="3"/><rect x="8.12" y="8.12" width="0.76" height="0.76"/><rect x="9.12" y="8.12" width="0.76" height="0.76"/><rect x="10.12" y="8.12" width="0.76" height="0.76"/><rect x="9.12" y="9.12" width="0.76" height="0.76"/><rect x="10.12" y="9.12" width="0.76" height="0.76"/><rect x="11.12" y="9.12" width="0.76" height="0.76"/><rect x="10.12" y="10.12" width="0.76" height="0.76"/><rect x="11.12" y="10.12" width="0.76" height="0.76"/><rect x="12.12" y="10.12" width="0.76" height="0.76"/><rect x="13.12" y="10.12" width="0.76" height="0.76"/><rect x="10.12" y="11.12" width="0.76" height="0.76"/><rect x="11.12" y="11.12" width="0.76" height="0.76"/><rect x="12.12" y="11.12" width="0.76" height="0.76"/><rect x="13.12" y="11.12" width="0.76" height="0.76"/><rect x="14.12" y="11.12" width="0.76" height="0.76"/><rect x="10.12" y="12.12" width="0.76" height="0.76"/><rect x="11.12" y="12.12" width="0.76" height="0.76"/><rect x="12.12" y="12.12" width="0.76" height="0.76"/><rect x="13.12" y="12.12" width="0.76" height="0.76"/><rect x="14.12" y="12.12" width="0.76" height="0.76"/><rect x="9.12" y="13.12" width="0.76" height="0.76"/><rect x="10.12" y="13.12" width="0.76" height="0.76"/><rect x="11.12" y="13.12" width="0.76" height="0.76"/><rect x="8.12" y="14.12" width="0.76" height="0.76"/><rect x="9.12" y="14.12" width="0.76" height="0.76"/><rect x="10.12" y="14.12" width="0.76" height="0.76"/></g></svg>
+      <b>QR Relay</b><em>显示端</em>
+    </div>
+    <div class="status" id="statusPill"><i class="dot"></i><span id="statusText">未连接</span></div>
+  </header>
+
+  <main>
+    <div class="stage">
+      <section class="view" id="pairView">
+        <div class="qr-card"><img id="pairImg" alt="配对二维码"></div>
+        <div class="caption">手机扫码配对</div>
+        <div class="code-row"><span class="code" id="pairCode"></span></div>
+        <p class="tip" id="pairTip">同一 Wi-Fi 下，手机 App 会自动发现这台电脑</p>
+        <button class="ghost pair-done" id="closePair">完成</button>
+      </section>
+
+      <section class="view" id="showView">
+        <div class="qr-card"><img id="qr" alt="接力中的二维码"></div>
+        <div class="caption" id="senderLine"></div>
+        <p class="tip" id="metaLine"></p>
+      </section>
+
+      <section class="view idle" id="idleView">
+        <svg class="idle-mark" viewBox="0 0 15 15" aria-hidden="true"><g fill="currentColor"><path fill-rule="evenodd" d="M0 0h7v7h-7z M1 1h5v5h-5z"/><rect x="2" y="2" width="3" height="3"/><path fill-rule="evenodd" d="M8 0h7v7h-7z M9 1h5v5h-5z"/><rect x="10" y="2" width="3" height="3"/><path fill-rule="evenodd" d="M0 8h7v7h-7z M1 9h5v5h-5z"/><rect x="2" y="10" width="3" height="3"/><rect x="8.12" y="8.12" width="0.76" height="0.76"/><rect x="9.12" y="8.12" width="0.76" height="0.76"/><rect x="10.12" y="8.12" width="0.76" height="0.76"/><rect x="9.12" y="9.12" width="0.76" height="0.76"/><rect x="10.12" y="9.12" width="0.76" height="0.76"/><rect x="11.12" y="9.12" width="0.76" height="0.76"/><rect x="10.12" y="10.12" width="0.76" height="0.76"/><rect x="11.12" y="10.12" width="0.76" height="0.76"/><rect x="12.12" y="10.12" width="0.76" height="0.76"/><rect x="13.12" y="10.12" width="0.76" height="0.76"/><rect x="10.12" y="11.12" width="0.76" height="0.76"/><rect x="11.12" y="11.12" width="0.76" height="0.76"/><rect x="12.12" y="11.12" width="0.76" height="0.76"/><rect x="13.12" y="11.12" width="0.76" height="0.76"/><rect x="14.12" y="11.12" width="0.76" height="0.76"/><rect x="10.12" y="12.12" width="0.76" height="0.76"/><rect x="11.12" y="12.12" width="0.76" height="0.76"/><rect x="12.12" y="12.12" width="0.76" height="0.76"/><rect x="13.12" y="12.12" width="0.76" height="0.76"/><rect x="14.12" y="12.12" width="0.76" height="0.76"/><rect x="9.12" y="13.12" width="0.76" height="0.76"/><rect x="10.12" y="13.12" width="0.76" height="0.76"/><rect x="11.12" y="13.12" width="0.76" height="0.76"/><rect x="8.12" y="14.12" width="0.76" height="0.76"/><rect x="9.12" y="14.12" width="0.76" height="0.76"/><rect x="10.12" y="14.12" width="0.76" height="0.76"/></g></svg>
+        <h1>已就绪</h1>
+        <p>手机上的二维码发过来，这里立即全屏显示。</p>
+        <div class="steps">
+          <span class="step"><i>1</i>手机截屏</span>
+          <span class="step"><i>2</i>分享或点发送</span>
+          <span class="step"><i>3</i>本机摄像头扫码</span>
+        </div>
+        <div class="idle-chip" id="deviceChip"></div>
+        <button class="ghost add-device" id="addDevice">＋ 添加新设备</button>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="foot-row">
+      <div id="hint">等待手机连接</div>
+      <div id="count"></div>
+    </div>
+    <div class="progress"><i id="fill"></i></div>
+  </footer>
+</div>
+
+<button id="gear" title="设置（⌘,）" aria-label="设置">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+    <circle cx="12" cy="12" r="3.2"/>
+    <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h0a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/>
+  </svg>
+</button>
+
+<aside id="panel" aria-label="配对与设备">
+  <div class="p-head">
+    <h2>配对与设备</h2>
+    <button class="p-close" id="closePanel" aria-label="收起">×</button>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">配对方式</div>
+    <div class="seg">
+      <button id="modeAuto">自动发现</button>
+      <button id="modeCode">配对码</button>
+    </div>
+    <p class="p-note">自动发现：同一 Wi-Fi 下打开手机 App 即可。配对码：手机输入下面 6 位数字。</p>
+    <button class="ghost wide" id="showPair">显示配对二维码</button>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">配对码</div>
+    <div class="p-code-row">
+      <span class="p-code" id="panelCode">------</span>
+      <button class="ghost" id="rotateCode">换一个</button>
+      <button class="ghost" id="copyCode">复制</button>
+    </div>
+  </div>
+
+  <div class="p-sec" style="flex:1; min-height:0;">
+    <div class="p-label">已配对设备</div>
+    <div class="devices" id="deviceList"><div class="empty">还没有设备配对</div></div>
+  </div>
+
+  <div class="p-foot">
+    <button class="ghost" id="fullscreen">全屏显示</button>
+    <button class="ghost" id="closePanel2">收起</button>
+  </div>
+</aside>
+
+<div id="toast"></div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const qr = $('#qr'), pairImg = $('#pairImg'), pairView = $('#pairView'), showView = $('#showView'), idleView = $('#idleView');
+  const pairCode = $('#pairCode'), pairTip = $('#pairTip'), hint = $('#hint'), count = $('#count'), fill = $('#fill');
+  const statusPill = $('#statusPill'), statusText = $('#statusText'), panel = $('#panel'), panelCode = $('#panelCode');
+  const devList = $('#deviceList'), modeAuto = $('#modeAuto'), modeCode = $('#modeCode');
+  const senderLine = $('#senderLine'), metaLine = $('#metaLine'), toast = $('#toast');
+
+  let state = null;
+  let lastFrameId = -1, lastPairUri = '', lastDevices = '[]', lastStatus = '', lastHint = '';
+  let pairingRequested = false, lastDeviceCount = -1;
+  let toastTimer = 0;
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('on'), 1600);
+  }
+
+  function fmtStatus(s) {
+    if (s.status === 'showing') return '正在显示';
+    if (s.status === 'connected') return (s.device_name || '手机') + ' 已连接';
+    return '未连接';
+  }
+
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const m = Math.floor(sec / 60), ss = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+
+  function setHint(text, isErr) {
+    if (text === lastHint) return;
+    lastHint = text;
+    hint.textContent = text;
+    hint.className = isErr ? 'err' : '';
+  }
+
+  function render(s) {
+    state = s;
+    const now = Date.now() / 1000;
+    const showing = !!s.has_frame && s.expires_at > now && s.status === 'showing';
+    const pairVisible = !showing && (s.devices.length === 0 || pairingRequested);
+    const idleVisible = !showing && s.devices.length > 0 && !pairingRequested;
+    const expired = !!s.has_frame && s.expires_at <= now;
+
+    pairView.classList.toggle('on', pairVisible);
+    showView.classList.toggle('on', showing);
+    idleView.classList.toggle('on', idleVisible);
+    document.getElementById('closePair').classList.toggle('on', pairingRequested && s.devices.length > 0);
+
+    if (showing) {
+      if (s.frame_id !== lastFrameId) {
+        qr.src = '/frame?f=' + s.frame_id;
+        lastFrameId = s.frame_id;
+      }
+      senderLine.textContent = '来自 ' + (s.sender || '手机');
+      const bits = [];
+      if (s.width && s.height) bits.push(s.width + '×' + s.height);
+      if (s.decode_ms) bits.push('识别 ' + s.decode_ms + 'ms');
+      if (s.text) bits.push('已锁定');
+      metaLine.textContent = bits.join(' · ');
+      setHint('把手机摄像头对准这块屏幕上的二维码', false);
+      count.textContent = '剩 ' + fmtTime(s.expires_at - now);
+      const total = Math.max(1, s.expires_at - s.received_at_ms / 1000);
+      fill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, (s.expires_at - now) / total)) + ')';
+    } else {
+      count.textContent = '';
+      fill.style.transform = 'scaleX(0)';
+      if (s.last_error) { setHint(s.last_error, true); }
+      else if (pairVisible) { setHint('等待手机连接', false); }
+      else if (expired) { setHint('二维码已过期并清除，等待下一帧', false); }
+      else { setHint('等待手机发来二维码', false); }
+    }
+
+    if (pairVisible) {
+      if (s.pairing_uri !== lastPairUri) {
+        pairImg.src = '/pair.png?v=' + encodeURIComponent(s.pairing_uri);
+        lastPairUri = s.pairing_uri;
+      }
+      const code = s.pairing_mode === 'code' ? s.pairing_code : '';
+      pairCode.textContent = code;
+      pairTip.textContent = code
+        ? '手机 App 里选这台电脑，输入上面的 6 位配对码'
+        : '同一 Wi-Fi 下，手机 App 会自动发现这台电脑';
+    }
+
+    if (s.status !== lastStatus) {
+      lastStatus = s.status;
+      statusText.textContent = fmtStatus(s);
+      statusPill.classList.toggle('on', s.status === 'connected' || s.status === 'showing');
+    } else if (s.device_name) {
+      statusText.textContent = fmtStatus(s);
+    }
+
+    const chip = document.getElementById('deviceChip');
+    if (idleVisible) {
+      chip.innerHTML = '已配对 <b>' + s.devices.length + '</b> 台设备 · 在右下角设置里管理';
+    } else {
+      chip.textContent = '';
+    }
+
+    if (pairingRequested && s.devices.length > lastDeviceCount && lastDeviceCount >= 0) {
+      pairingRequested = false;
+      showToast('新设备已配对');
+    }
+    lastDeviceCount = s.devices.length;
+
+    panelCode.textContent = s.pairing_code || '------';
+    modeAuto.classList.toggle('on', s.pairing_mode === 'auto');
+    modeCode.classList.toggle('on', s.pairing_mode === 'code');
+
+    const key = JSON.stringify(s.devices.map(d => [d.device_id, d.name, d.platform]));
+    if (key !== lastDevices) {
+      lastDevices = key;
+      if (!s.devices.length) {
+        devList.innerHTML = '<div class="empty">还没有设备配对。<br>手机扫码，或在同一 Wi-Fi 下打开 App。</div>';
+      } else {
+        devList.innerHTML = '';
+        for (const d of s.devices) {
+          const row = document.createElement('div');
+          row.className = 'dev';
+          const av = document.createElement('div');
+          av.className = 'av';
+          av.textContent = (d.name || '?').slice(0, 1).toUpperCase();
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          const nm = document.createElement('div');
+          nm.className = 'nm';
+          nm.textContent = d.name;
+          const pf = document.createElement('div');
+          pf.className = 'pf';
+          pf.textContent = (d.platform || '未知平台') + ' · ' + new Date(d.paired_at * 1000).toLocaleDateString();
+          meta.append(nm, pf);
+          const rm = document.createElement('button');
+          rm.className = 'rm';
+          rm.textContent = '撤销';
+          rm.onclick = () => post('/api/revoke', { device_id: d.device_id });
+          row.append(av, meta, rm);
+          devList.append(row);
+        }
+      }
+    }
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch('/state', { cache: 'no-store' });
+      render(await res.json());
+    } catch (e) { /* 服务还没起来，静默重试 */ }
+  }
+
+  async function post(url, body) {
+    try { await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); } catch (e) {}
+    poll();
+  }
+
+  // 本地秒表：/state 每 120ms 刷新，但倒计时按 250ms 平滑走，避免进度条一跳一跳。
+  setInterval(() => {
+    if (!state || !state.has_frame) return;
+    const now = Date.now() / 1000;
+    const remain = state.expires_at - now;
+    if (remain <= 0) { count.textContent = ''; fill.style.transform = 'scaleX(0)'; return; }
+    if (state.status === 'showing') {
+      count.textContent = '剩 ' + fmtTime(remain);
+      const total = Math.max(1, state.expires_at - state.received_at_ms / 1000);
+      fill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, remain / total)) + ')';
+    }
+  }, 250);
+
+  $('#gear').onclick = () => panel.classList.toggle('open');
+  $('#closePanel').onclick = () => panel.classList.remove('open');
+  $('#closePanel2').onclick = () => panel.classList.remove('open');
+  $('#modeAuto').onclick = () => { post('/api/mode', { mode: 'auto' }); showToast('已切到自动发现'); };
+  $('#modeCode').onclick = () => { post('/api/mode', { mode: 'code' }); showToast('已切到配对码模式'); };
+  $('#rotateCode').onclick = () => { post('/api/code'); showToast('已换一个新的配对码'); };
+  $('#copyCode').onclick = async () => {
+    try { await navigator.clipboard.writeText(panelCode.textContent); showToast('配对码已复制'); }
+    catch (e) { showToast('复制失败，请手动输入'); }
+  };
+  $('#showPair').onclick = () => { pairingRequested = true; panel.classList.remove('open'); lastPairUri = ''; poll(); };
+  $('#addDevice').onclick = () => { pairingRequested = true; lastPairUri = ''; poll(); };
+  $('#closePair').onclick = () => { pairingRequested = false; poll(); };
+  $('#fullscreen').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'f' || e.key === 'F') $('#fullscreen').click();
+    if (e.key === 'Escape') {
+      if (panel.classList.contains('open')) panel.classList.remove('open');
+      else if (pairingRequested) { pairingRequested = false; poll(); }
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); panel.classList.toggle('open'); }
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  poll();
+  setInterval(poll, 120);
+</script>
+</body>
+</html>

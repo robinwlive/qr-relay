@@ -1,0 +1,10 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "qrrelay",
+  "version": "0.1.0",
+  "description": "QR Relay — 跨屏二维码接力",
+  "main": "",
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

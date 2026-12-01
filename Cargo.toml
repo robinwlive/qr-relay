@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/qrrelay-desktop","crates/qrrelay-core", "crates/qrrelayd", "crates/qrrelay-sim"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+
+[profile.release]
+lto = "thin"
+strip = true

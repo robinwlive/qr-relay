@@ -1,0 +1,15 @@
+[package]
+name = "qrrelay-desktop"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "QR Relay 显示端桌面应用（Tauri）"
+
+[dependencies]
+qrrelayd = { path = "../qrrelayd" }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
