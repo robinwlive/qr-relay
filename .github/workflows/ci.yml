@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: 格式 / Clippy / 测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: 缓存依赖
+        uses: Swatinem/rust-cache@v2
+
+      - name: 格式检查
+        run: cargo fmt --all --check
+
+      # 桌面壳依赖 Tauri 的系统库，不在 Linux 上构建，所以单独排除。
+      - name: Clippy
+        run: cargo clippy --workspace --exclude qrrelay-desktop --all-targets -- -D warnings
+
+      - name: 测试
+        run: cargo test --workspace --exclude qrrelay-desktop
+
+  desktop:
+    name: 桌面壳编译检查（macOS）
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 缓存依赖
+        uses: Swatinem/rust-cache@v2
+
+      - name: cargo check
+        run: cargo check -p qrrelay-desktop
