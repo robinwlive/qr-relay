@@ -1,0 +1,48 @@
+name: 功能建议
+description: 提一个新场景、新平台或体验上的改进想法
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先说清楚要解决的场景，比先给方案更有用。如果这个想法会动协议，请顺手说明两端的改动面（Rust 侧 `crates/qrrelay-core` 与鸿蒙侧 `harmony/entry/src/main/ets/core`）。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 现在卡在哪、多久遇到一次、绕行方案是什么、为什么绕行不够。
+      placeholder: |
+        例：iPad 当显示端时浏览器标签页会被系统挂起，倒计时结束前画面就没了，
+        每次都要手动切回来点一下。
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 设想的方案
+      description: 描述期望的行为即可，不用写到实现的粒度。涉及新的帧字段/接口/端口时请点出来。
+      placeholder: |
+        例：显示页拿到 Wake Lock，标签页可见时禁止休眠；或者提供一个可选的常亮查询参数。
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案
+      description: 试过或想过的其他做法，以及为什么不如上面的方案。没有就写「无」。
+      placeholder: |
+        例：用 PWA 常驻 —— 在 iPad 上仍然会被回收；改桌面端窗口置顶 —— 只解决 macOS。
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 截图、相关代码位置、参考实现，都可以放这里。
+    validations:
+      required: false

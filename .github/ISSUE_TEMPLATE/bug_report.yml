@@ -1,0 +1,154 @@
+name: 缺陷报告
+description: 显示端收不到画面、手机连不上、码识别不出来、鸿蒙构建失败等
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢反馈。动手填之前先扫一眼 README 的「已知问题」：`no_qr` 分支会把原始帧落盘、`auto` 模式等于首连即信任、证书随本机 IP 变化重签这几条都是已知缺口，不用重复报。
+
+        贴日志前请注意：`~/.qrrelay` 里的 `display.json` 含 TLS 私钥，`debug-frame-*.bin` 是你收到过的原始截图（上面可能就是别人的登录二维码）。公开粘贴前请删掉或打码。
+
+  - type: dropdown
+    id: problem_type
+    attributes:
+      label: 问题类型
+      description: 选最接近的一项；跨多个环节就在「实际行为」里补充。
+      options:
+        - "显示端收不到画面（手机显示已连接，屏幕没反应）"
+        - "手机端连不上显示端（TCP 47653 连不上 / 超时）"
+        - "自动发现失败（UDP 广播或 mDNS 找不到显示端）"
+        - "配对码失败（6 位码被拒、回 pair_denied 或过期）"
+        - "证书指纹不匹配（TLS 握手失败 / 指纹变了）"
+        - "二维码识别不出来（回 no_qr，或裁剪切歪了）"
+        - "鸿蒙端构建失败（hvigorw 报错、签名失败）"
+        - "桌面端打不开（双击没反应、闪退、托盘没图标）"
+        - "其他"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序写清楚每一步。能从「起显示端」开始写最好，这样别人能照着复现。
+      placeholder: |
+        1. cargo run -p qrrelayd -- --name "书桌 Mac"
+        2. 手机（鸿蒙 6.0）打开 QR Relay，停在发送页
+        3. 系统截屏 → 分享给 QR Relay
+        4. 显示端状态仍是 idle，画面没出来
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      placeholder: 比如：显示端右侧弹出 460×560 的悬浮窗，全屏显示裁好的二维码，15 秒后自动收起。
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 说清楚停在哪一步。有报错文案、状态机值（idle / connected / showing）、`err` 的 code 就原样贴出来。
+      placeholder: |
+        手机显示「已连接」，显示端 /state 里 status 一直是 connected；
+        发送端收到 err code=no_qr，但日志里 rqrr 明明找到了定位格。
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: "### 环境"
+
+  - type: input
+    id: env_os
+    attributes:
+      label: 显示端所在系统与版本
+      description: 显示端跑在哪台机器上。不涉及桌面端就填「无」。
+      placeholder: macOS 14.5 (23F79) / Apple M1 · 或 Windows 11 22H2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: env_display_mode
+    attributes:
+      label: 显示端运行方式
+      options:
+        - "cargo run -p qrrelayd（终端里跑）"
+        - "dist/QR Relay.app（桌面壳，托盘常驻）"
+        - "浏览器打开 http://<显示端 IP>:47654"
+        - "鸿蒙手机显示模式"
+        - "其他"
+    validations:
+      required: true
+
+  - type: input
+    id: env_phone
+    attributes:
+      label: 手机型号
+      description: 只在涉及手机端（发送或显示）时填。
+      placeholder: KLE-AL00U
+    validations:
+      required: false
+
+  - type: input
+    id: env_harmony_api
+    attributes:
+      label: 鸿蒙版本与 API 版本
+      description: 系统版本、DevEco SDK、targetSdkVersion 都写上；构建失败的话附 hvigorw 版本。
+      placeholder: HarmonyOS 6.0 / API 26 / targetSdkVersion 26.0.1
+    validations:
+      required: false
+
+  - type: textarea
+    id: env_network
+    attributes:
+      label: 网络环境
+      description: 双端是否同一 Wi-Fi、有没有 VPN / 代理 / 防火墙、用的是 2.4G 还是 5G、路由器是否开了 AP 隔离。
+      placeholder: |
+        双端同一 5G Wi-Fi，同一网段 192.168.1.0/24；
+        Mac 上开了 Clash（未接管局域网）；
+        macOS 防火墙已允许 QR Relay 访问本地网络。
+    validations:
+      required: false
+
+  - type: dropdown
+    id: paired_state
+    attributes:
+      label: 是否已配对
+      description: 以显示端 `~/.qrrelay/display.json` 里的设备表为准。
+      options:
+        - "是，之前配对过，设备还在设备表里"
+        - "是，但这次重新配对过"
+        - "否，首次连接就失败"
+        - "不确定"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与状态
+      description: 贴显示端与手机端的完整终端/日志输出，以及 ~/.qrrelay 里的状态。私钥和截图先删掉。
+      placeholder: |
+        # 显示端
+        cargo run -p qrrelayd -- --name "书桌 Mac"
+
+        # 当前版本还没有接 env_logger，RUST_LOG=debug 基本不会多出内容，
+        # 直接把默认的终端输出整段贴上即可。
+
+        # 状态目录（默认 ~/.qrrelay，可用 QRRELAY_DATA_DIR 覆盖）
+        ls -l ~/.qrrelay
+        # display.json：显示端身份、证书、设备表、配对模式 —— 含私钥，贴之前脱敏
+        # debug-frame-*.bin：解不出码时落盘的原始帧 —— 可能含截图内容，别直接传
+
+        # 端口是否在听
+        lsof -nP -iTCP:47653 -sTCP:LISTEN
+        lsof -nP -iTCP:47654 -sTCP:LISTEN
+      render: shell
+    validations:
+      required: false
