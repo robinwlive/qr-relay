@@ -236,12 +236,12 @@ export async function pickImage(): Promise<PickResult> {
 /** 读取一个图片 URI（相册 asset、分享进来的 file:// 均可），返回字节与 MIME。 */
 export async function readImageUri(uri: string): Promise<PickResult> {
   console.info('[read] 打开 ' + uri);
-  const file = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
+  const file: fileIo.File = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY);
   try {
-    const stat = fileIo.statSync(file.fd);
+    const stat: fileIo.Stat = await fileIo.stat(file.fd);
     console.info('[read] 大小 ' + stat.size + ' 字节');
     const buf = new ArrayBuffer(stat.size);
-    fileIo.readSync(file.fd, buf);
+    await fileIo.read(file.fd, buf);
     const lower = uri.toLowerCase();
     let mime = 'image/jpeg';
     if (lower.endsWith('.png')) {
@@ -253,7 +253,7 @@ export async function readImageUri(uri: string): Promise<PickResult> {
     }
     return { bytes: new Uint8Array(buf), mime: mime };
   } finally {
-    fileIo.closeSync(file);
+    await fileIo.close(file);
   }
 }
 

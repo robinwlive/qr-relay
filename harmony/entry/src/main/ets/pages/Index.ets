@@ -418,9 +418,15 @@ struct Index {
 
   async showFrame(png: Uint8Array): Promise<void> {
     try {
-      const src = image.createImageSource(png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength));
-      const pm = await src.createPixelMap();
-      this.framePixmap = pm;
+      const src: image.ImageSource = image.createImageSource(
+        png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength));
+      try {
+        this.framePixmap = await src.createPixelMap();
+      } finally {
+        await src.release().catch((e: Error) => {
+          console.warn('[display] 释放图片源失败：' + JSON.stringify(e));
+        });
+      }
     } catch (e) {
       this.displayStatus = '画面解码失败：' + JSON.stringify(e);
     }
